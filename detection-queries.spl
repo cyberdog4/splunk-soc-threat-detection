@@ -1,0 +1,34 @@
+
+// SOC Detection Query Collection
+// Author: Manish Kumar T
+// Status: Proposed queries - pending validation
+
+// 01 - Security Event Severity Distribution
+
+source="security logs.csv"
+| stats count by severity
+| sort -count
+
+// 02 - Repeated SSH Authentication Failures
+
+source="security logs.csv" event_type=SSH_FAIL
+| stats count as failed_attempts by source_ip
+| where failed_attempts >= 5
+| sort -failed_attempts
+
+// 03 - Suspicious RDP Activity
+
+source="security logs.csv" event_type=RDP_ATTEMPT
+| stats count by source_ip, destination_ip, action
+| sort -count
+
+// 04 - Critical Outbound Connections
+
+source="security logs.csv" event_type=OUTBOUND severity=CRITICAL
+| stats count by source_ip, destination_ip, destination_port
+
+// 05 - High and Critical Alert Prioritization
+
+source="security logs.csv" (severity=HIGH OR severity=CRITICAL)
+| stats count by source_ip, event_type, severity
+| sort -count
