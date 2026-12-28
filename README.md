@@ -1,203 +1,175 @@
-# 🔍 Splunk Alert Triage & Investigation Lab
 
-> **Blue Team SOC Analyst Project** | Threat Detection · Alert Triage · Log Analysis  
-> Part of the [raphsec](https://github.com/raphsec) Blue Team Lab Roadmap
+# SOC Threat Detection & Incident Investigation
 
------
+`Splunk Enterprise` `SIEM` `SPL` `Incident Response` `Blue Team`
 
-## 📌 Project Overview
+## Overview
 
-This project simulates a **Tier 1 SOC Analyst** workflow using Splunk Enterprise. A custom security log dataset was ingested into Splunk and analysed using SPL (Search Processing Language) queries to identify, triage, and escalate threats — mirroring real-world Security Operations Center procedures.
+A cybersecurity portfolio case study focused on Tier 1 SOC
+operations, security event correlation, threat detection,
+alert prioritization and incident response.
 
-The goal was to practise:
+This project extends an existing simulated SOC lab with
+security analysis, investigation recommendations and
+MITRE ATT&CK mapping.
 
-- Ingesting and parsing security log data in Splunk
-- Writing SPL queries to surface suspicious activity
-- Triaging alerts by severity (LOW → MEDIUM → HIGH → CRITICAL)
-- Identifying true positives vs false positives
-- Documenting findings and escalation decisions
+## Technical Stack
 
------
+| Technology | Application |
+|---|---|
+| Splunk Enterprise | Security monitoring and SIEM |
+| SPL | Log analysis and event correlation |
+| CSV | Simulated security event dataset |
+| MITRE ATT&CK | Threat classification |
+| Incident Response | Triage and escalation |
 
-## 🛠️ Tools & Environment
+## Investigation Workflow
 
-|Tool                            |Purpose                                     |
-|--------------------------------|--------------------------------------------|
-|Splunk Enterprise (Free Trial)  |SIEM platform for log ingestion and analysis|
-|SPL (Search Processing Language)|Query language for threat hunting           |
-|CSV Security Log Dataset        |Custom security event log (59 events)       |
-|macOS                           |Host machine                                |
+1. Security event ingestion
+2. Log filtering and correlation
+3. Suspicious activity identification
+4. Alert severity classification
+5. Incident investigation
+6. Containment and remediation recommendations
 
------
+## Dataset
 
-## 📁 Repository Structure
+The original lab contains 59 simulated security events,
+including authentication failures, firewall activity,
+outbound connections and network traffic.
 
-```
-splunk-alert-triage-lab/
-│
-├── security_logs.csv       # Security event log dataset (59 events)
-├── README.md               # Project documentation
-└── screenshots/            # Evidence of Splunk queries and findings
-```
+## Detection Summary
 
------
+The following results are drawn from the original
+lab's documented investigation.
 
-## 📊 Dataset Overview
+| Detection | Events | Severity |
+|---|---:|---|
+| Suspicious outbound connections | 6 | Critical |
+| RDP connection attempts | 7 | High |
+| Internal SSH failures | 11 | High |
+| External SSH failures | 3 | High |
 
-The `security_logs.csv` file contains **59 simulated security events** covering a range of network activity across a 24-hour period. Events include:
+27 of the 59 events were classified as high or critical.
 
-|Field             |Description                              |
-|------------------|-----------------------------------------|
-|`timestamp`       |Date and time of the event               |
-|`source_ip`       |IP address of the originating host       |
-|`destination_ip`  |Target IP address                        |
-|`destination_port`|Target port number                       |
-|`protocol`        |Network protocol (TCP/UDP)               |
-|`action`          |Firewall action (ALLOW/BLOCK)            |
-|`event_type`      |Type of security event                   |
-|`severity`        |Alert severity (LOW/MEDIUM/HIGH/CRITICAL)|
-|`username`        |Associated user account                  |
-|`description`     |Human-readable event description         |
+## SPL Detection Queries
 
------
-
-## 🔎 SPL Queries Used
-
-### 1. Load All Events
-
-```spl
-source="security logs.csv" host="MacBookPro" sourcetype="csv"
-```
-
-**Result:** 59 total events ingested and parsed successfully.
-
------
-
-### 2. Filter CRITICAL Severity Alerts
+### Critical Event Detection
 
 ```spl
 source="security logs.csv" severity=CRITICAL
 ```
 
-**Result:** 6 CRITICAL events identified — all related to suspicious outbound connections and data exfiltration attempts from internal host `10.0.0.44`.
-
------
-
-### 3. Detect SSH Brute Force Activity
+### Failed SSH Authentication
 
 ```spl
 source="security logs.csv" event_type=SSH_FAIL
 ```
 
-**Result:** Multiple SSH_FAIL events detected from two source IPs — indicating brute force attempts against internal SSH services.
-
------
-
-### 4. Threat Correlation by Event Type, Source IP & Severity
+### Security Event Correlation
 
 ```spl
-source="security logs.csv" severity=HIGH OR severity=CRITICAL 
+source="security logs.csv" (severity=HIGH OR severity=CRITICAL)
 | stats count by event_type, source_ip, severity
+| sort -count
 ```
 
-**Result:** 27 HIGH/CRITICAL events correlated into 4 distinct threat patterns:
+## Incident Analysis
 
-|event_type |source_ip     |severity|count|
-|-----------|--------------|--------|-----|
-|OUTBOUND   |10.0.0.44     |CRITICAL|6    |
-|RDP_ATTEMPT|185.220.101.45|HIGH    |7    |
-|SSH_FAIL   |185.220.101.99|HIGH    |3    |
-|SSH_FAIL   |192.168.1.50  |HIGH    |11   |
+### INC-001 — Suspicious Outbound Activity
 
------
+- Severity: Critical
+- Source: 10.0.0.44
+- Events: 6
+- Potential threat: Command and control or data exfiltration
 
-## 🚨 Findings & Triage Decisions
+Recommended response:
 
-### 🔴 CRITICAL — Possible C2 Communication & Data Exfiltration
+- Escalate for further investigation.
+- Review endpoint processes and network connections.
+- Validate transferred data and destination reputation.
+- Consider host isolation if compromise is substantiated.
 
-- **Source IP:** `10.0.0.44` (internal host)
-- **Destination:** `198.51.100.200` on **port 4444** and `185.220.101.200` on port 443
-- **Events:** 6 CRITICAL outbound connections with large bytes transferred (50KB–300KB+)
-- **Assessment:** Port 4444 is commonly associated with Metasploit reverse shells and C2 frameworks. Combined with large data uploads to suspicious external IPs, this strongly indicates a **compromised internal host**.
-- **Action:** 🚨 **Escalate immediately** — isolate host `10.0.0.44`, notify Tier 2 analyst, initiate incident response playbook.
+### INC-002 — Suspected RDP Brute Force
 
------
+- Severity: High
+- Events: 7
+- Target service: RDP (TCP 3389)
 
-### 🟠 HIGH — RDP Brute Force from External IP
+Recommended response:
 
-- **Source IP:** `185.220.101.45` (known Tor exit node range)
-- **Target:** Internal host `10.0.0.5` on **port 3389**
-- **Events:** 7 blocked RDP attempts in rapid succession
-- **Assessment:** Classic RDP brute force pattern from an external threat actor. Firewall correctly blocked all attempts.
-- **Action:** ⚠️ **Block source IP** at perimeter firewall. Monitor for attempts from other IPs in the same subnet. Flag for threat intelligence feed.
+- Verify firewall enforcement.
+- Review authentication logs for successful logins.
+- Assess external RDP exposure.
+- Enforce MFA and access restrictions.
 
------
+### INC-003 — Suspicious SSH Authentication Activity
 
-### 🟠 HIGH — SSH Brute Force (Internal & External)
+- Severity: High
+- Events: 14
+- Potential threat: Password guessing or compromised host
 
-- **Source IPs:** `192.168.1.50` (11 attempts) and `185.220.101.99` (3 attempts)
-- **Target:** Internal SSH services
-- **Events:** 14 total SSH_FAIL events
-- **Assessment:** `192.168.1.50` is an internal IP — possible insider threat or compromised internal machine. `185.220.101.99` is an external IP in a known Tor exit node range.
-- **Action:** ⚠️ **Investigate `192.168.1.50`** — check if it is a legitimate internal host and why it is generating SSH failures. Block `185.220.101.99` at perimeter. Consider implementing SSH rate limiting and fail2ban.
+Recommended response:
 
------
+- Investigate affected accounts and source systems.
+- Correlate failed and successful authentication events.
+- Review SSH access controls.
+- Implement authentication rate limiting.
 
-### 🟢 LOW/MEDIUM — Baseline Normal Traffic (False Positives)
+## MITRE ATT&CK Mapping
 
-- DNS queries to `8.8.8.8` — normal
-- HTTPS traffic on port 443 — normal
-- MySQL database access from known users — normal
-- SMB file share access from admin accounts — expected behaviour
-- **Action:** ✅ **Close as false positives** — no action required.
+| Observed Activity | Potential Technique |
+|---|---|
+| Repeated authentication failures | T1110 - Brute Force |
+| Suspicious RDP activity | T1110 - Brute Force |
+| Suspected C2 data transfer | T1041 - Exfiltration Over C2 Channel |
 
------
+These mappings represent investigation hypotheses,
+not confirmed attacker behaviour.
 
-## 📸 Screenshots
+## Security Recommendations
 
-### All 59 Events Loaded in Splunk
+- Implement multi-factor authentication.
+- Restrict unnecessary SSH and RDP exposure.
+- Monitor abnormal outbound network traffic.
+- Strengthen endpoint monitoring.
+- Establish documented incident escalation procedures.
+- Correlate alerts across multiple security data sources.
 
-![Splunk Events](screenshots/splunk-all-events.png)
+## Repository Structure
 
-### CRITICAL Alerts Isolated
+```text
+splunk-soc-threat-detection/
+├── security_logs.csv
+├── screenshots/
+└── README.md
+```
 
-![Critical Alerts](screenshots/splunk-critical-alerts.png)
+## Project Status
 
-### SSH Brute Force Detection
+- [x] Reference lab selected
+- [x] Case study documentation
+- [ ] Independent SPL query validation
+- [ ] Independent dashboard implementation
+- [ ] Additional detection scenarios
 
-![SSH Brute Force](screenshots/splunk-ssh-fail.png)
+## Attribution
 
-### Threat Correlation Table
+Based on the Splunk Alert Triage & Investigation Lab
+by raphsec.
 
-![Stats Table](screenshots/splunk-stats-table.png)
+Original repository:
+https://github.com/raphsec/splunk-alert-triage-lab
 
------
+Original dataset, screenshots and lab execution belong
+to the upstream project. This portfolio adaptation
+focuses on analytical review, threat classification
+and incident response recommendations.
 
-## 🧠 Key Takeaways
+## Portfolio Maintainer
 
-- **Alert triage** is about prioritising signal over noise — 27 out of 59 events were HIGH/CRITICAL, the rest were normal baseline traffic
-- **Port 4444** is a major red flag — always investigate unusual outbound ports combined with high data transfer volumes
-- **Internal IPs generating SSH failures** are just as concerning as external brute force — insider threats are real
-- **SPL `stats` command** is powerful for correlating threats across multiple fields simultaneously
-- **Context matters** — the same event type (SSH_FAIL) can be a false positive from a misconfigured script or a genuine brute force attack
+Manish Kumar T
 
------
+Cybersecurity | Security Operations | Vulnerability Assessment
 
-## 🗺️ Part of Blue Team Roadmap
-
-This is **Project 3** in my structured 10-project Blue Team lab roadmap. All projects are documented publicly on GitHub under [@raphsec](https://github.com/raphsec).
-
-|#   |Project                                          |Status       |
-|----|-------------------------------------------------|-------------|
-|1   |Home Cybersecurity Lab (Ubuntu + VirtualBox)     |✅ Complete   |
-|2   |Docker Vulnerability Container (ThousandEyes CVE)|✅ Complete   |
-|3   |Splunk Alert Triage & Investigation Lab          |✅ Complete   |
-|4   |Security Onion SIEM Home Lab                     |🔄 In Progress|
-|5-10|ELK Stack, Kali, Metasploit, Python Scripting…   |📅 Upcoming   |
-
------
-
-## 👤 Author
-
-**Raphael** — Aspiring Blue Team SOC Analyst  
-🔗 [GitHub](https://github.com/raphsec) · [LinkedIn](https://www.linkedin.com/in/raphsec) · [Portfolio](https://raphsec.github.io)
+GitHub: https://github.com/cyberdog4
