@@ -136,14 +136,17 @@ not confirmed attacker behaviour.
 - Establish documented incident escalation procedures.
 - Correlate alerts across multiple security data sources.
 
+
 ## Repository Structure
 
 ```text
 splunk-soc-threat-detection/
-├── security_logs.csv
-├── screenshots/
-└── README.md
+├── README.md
+├── detection-queries.spl
+├── security logs.csv
+└── Reference investigation screenshots (.png)
 ```
+
 
 ## Project Status
 
